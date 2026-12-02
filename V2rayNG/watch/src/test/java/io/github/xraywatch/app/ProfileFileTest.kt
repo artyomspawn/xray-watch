@@ -15,19 +15,20 @@ class ProfileFileTest {
     fun `missing incoming file leaves the saved profile alone`() {
         val saved = File(directory, "profile.txt")
         saved.writeText("previous profile")
-        assertNull(ProfileFile(directory).importPending())
+        assertNull(ProfileFile(directory).readPending())
         assertEquals("previous profile", saved.readText())
     }
 
     @Test
-    fun `unusable incoming profiles are rejected before replacing the saved profile`() {
+    fun `incoming subscription URL can be read without replacing the saved profile`() {
         val saved = File(directory, "profile.txt")
         saved.writeText("previous profile")
         val incoming = File(directory, "incoming-profile.txt")
-        for (contents in listOf("https://example.test/subscription", "x".repeat(VlessProfile.MAX_LINK_LENGTH + 1))) {
-            incoming.writeText(contents)
-            assertThrows<IllegalArgumentException> { ProfileFile(directory).importPending() }
-            assertEquals("previous profile", saved.readText())
-        }
+        val url = "https://example.test/subscription"
+        incoming.writeText(url)
+        assertEquals(url, ProfileFile(directory).readPending())
+        incoming.writeText("x".repeat(VlessProfile.MAX_LINK_LENGTH + 1))
+        assertThrows<IllegalArgumentException> { ProfileFile(directory).readPending() }
+        assertEquals("previous profile", saved.readText())
     }
 }

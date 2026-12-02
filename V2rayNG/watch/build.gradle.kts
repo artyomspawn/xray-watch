@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.xraywatch.app"
         minSdk = 30
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
         ndk { abiFilters += "armeabi-v7a" }
     }
 
@@ -34,6 +34,10 @@ android {
     }
 
     buildFeatures { compose = true }
+    sourceSets.getByName("main") {
+        java.srcDir("../watch-transfer")
+        res.srcDir("../watch-transfer/res")
+    }
     packaging {
         dex { useLegacyPackaging = true }
         jniLibs { useLegacyPackaging = true }
@@ -58,6 +62,8 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.wear.compose.material3)
+    implementation(libs.wear.remote.interactions)
+    implementation(libs.play.services.wearable)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)

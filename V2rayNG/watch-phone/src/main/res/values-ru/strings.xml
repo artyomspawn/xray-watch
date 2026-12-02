@@ -1,0 +1,15 @@
+<resources>
+    <string name="phone_app_name">Xray Watch</string>
+    <string name="phone_instruction">Откройте Xray Watch на Galaxy Watch. Вставьте ссылку на подписку или сервер.</string>
+    <string name="phone_link">Ссылка HTTPS или VLESS</string>
+    <string name="phone_select_file">Выбрать текстовый файл</string>
+    <string name="phone_send">Отправить на часы</string>
+    <string name="phone_wait">Выполняется…</string>
+    <string name="phone_file_error">Не удалось прочитать файл</string>
+    <string name="phone_invalid">Проверьте ссылку или формат подписки</string>
+    <string name="phone_unavailable">Часы недоступны. Откройте на них Xray Watch и повторите.</string>
+    <string name="phone_multiple">Доступно несколько часов. Оставьте подключёнными нужные часы.</string>
+    <string name="phone_imported">Импортировано на часах</string>
+    <string name="phone_busy">Остановите прокси или дождитесь окончания операции на часах.</string>
+    <string name="phone_import_error">Часы не смогли импортировать ссылку. Причина показана на их экране.</string>
+</resources>

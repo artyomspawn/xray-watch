@@ -12,8 +12,16 @@
     <string name="error_pending">Transfer profile.txt with aShell You</string>
     <string name="error_profile">Expected a VLESS Reality TCP/RAW link</string>
     <string name="no_profile">Add a VLESS profile</string>
-    <string name="import_profile">Import profile</string>
+    <string name="import_profile">File via ADB</string>
     <string name="profile_loading">Reading profile…</string>
     <string name="delay">HTTPS · %1$d ms</string>
     <string name="local_only">Local proxy only</string>
+    <string name="select_node">Choose a server</string>
+    <string name="nodes">Servers (%1$d)</string>
+    <string name="refresh_subscription">Refresh subscription</string>
+    <string name="import_phone">Import from phone</string>
+    <string name="selected_node">✓ %1$s</string>
+    <string name="error_phone">Open Xray Watch on your phone</string>
+    <string name="error_subscription_format">Need a text or Base64 subscription with VLESS Reality TCP/RAW</string>
+    <string name="error_subscription">Could not download the subscription</string>
 </resources>

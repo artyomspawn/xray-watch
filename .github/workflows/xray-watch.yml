@@ -31,14 +31,20 @@ jobs:
         run: bash tools/fetch-watch-aar.sh
       - name: Test, lint, and build
         working-directory: V2rayNG
-        run: ./gradlew :watch:testDebugUnitTest :watch:lintDebug :watch:assembleDebug
+        run: ./gradlew :watch:testDebugUnitTest :watch:lintDebug :watch:assembleDebug :watch-phone:lintDebug :watch-phone:assembleDebug
       - name: Verify and stage APK
         run: |
           mkdir -p dist
-          cp V2rayNG/watch/build/outputs/apk/debug/watch-debug.apk dist/XrayWatch_0.1.1_armeabi-v7a.apk
-          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print dist/*.apk > dist/manifest.xml
-          python3 tools/verify-watch-apk.py dist/*.apk dist/manifest.xml
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify dist/*.apk
+          cp V2rayNG/watch/build/outputs/apk/debug/watch-debug.apk dist/XrayWatch_0.1.2_armeabi-v7a.apk
+          cp V2rayNG/watch-phone/build/outputs/apk/debug/watch-phone-debug.apk dist/XrayWatch_Phone_0.1.2.apk
+          watch_apk=dist/XrayWatch_0.1.2_armeabi-v7a.apk
+          phone_apk=dist/XrayWatch_Phone_0.1.2.apk
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$watch_apk" > dist/manifest.xml
+          python3 tools/verify-watch-apk.py "$watch_apk" dist/manifest.xml
+          signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          watch_certificate=$("$signer" verify --print-certs "$watch_apk" | grep 'certificate SHA-256 digest')
+          phone_certificate=$("$signer" verify --print-certs "$phone_apk" | grep 'certificate SHA-256 digest')
+          test "$watch_certificate" = "$phone_certificate"
           cd dist
           sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v7

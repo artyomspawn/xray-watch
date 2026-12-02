@@ -100,7 +100,7 @@ class CoreProxyOnlyService : Service() {
         var phase = ProxyStatus.CORE_ERROR
         try {
             withContext(Dispatchers.IO) {
-                val profile = requireNotNull(ProfileFile(filesDir).read())
+                val profile = requireNotNull(ProfileFile(filesDir).read().selected).profile
                 Seq.setContext(applicationContext)
                 Libv2ray.initCoreEnv(filesDir.absolutePath, "")
                 val core = Libv2ray.newCoreController(CoreEvents)

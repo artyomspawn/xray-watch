@@ -1,19 +1,33 @@
-# Xray Watch 0.1.1
+# Xray Watch 0.1.2
 
-Самостоятельный Wear OS клиент для проверки локального прокси Xray на ARMv7. Основа форка — v2rayNG 2.4.3 и его AndroidLibXrayLite. Пакет часов `io.github.xraywatch.app`, Android API 30 и выше.
+Самостоятельный Wear OS клиент локального прокси Xray. Приложение часов собирается для ARMv7, компаньон — для Android-телефона. Основа форка — v2rayNG 2.4.3 и его AndroidLibXrayLite.
 
-## Первый запуск на Galaxy Watch
+## Импорт с телефона
 
-1. Установите debug APK через `adb install -r XrayWatch_0.1.1_armeabi-v7a.apk` или aShell You. При использовании aShell You перенесите файл в `Download`, скопируйте его в `/data/local/tmp/xraywatch.apk` и выполните `pm install -r /data/local/tmp/xraywatch.apk`.
-2. В `Download` поместите UTF-8 файл `profile.txt` с одной вашей ссылкой VLESS Reality TCP. На ПК можно использовать `adb push profile.txt /sdcard/Download/profile.txt`. Ссылка должна содержать `security=reality`, `sni`, `fp` и `pbk`. Клиент принимает UUID, TCP/RAW, пустой `flow` или `xtls-rprx-vision`.
-3. Перенесите файл во входящий каталог приложения командой ниже. В Xray Watch нажмите «Импорт профиля», затем кнопку питания. Успешный запуск показывает «Локальный прокси готов» и время запроса HTTPS через `gstatic.com` по выбранной ноде.
-4. Нажмите кнопку питания ещё раз для остановки. Xray слушает HTTP CONNECT на `127.0.0.1:10809` и SOCKS5 на `127.0.0.1:10808`. Системные параметры на первом этапе остаются под управлением пользователя. Профиль хранится в приватном каталоге приложения. Удалите копию из `Download`, если она больше не нужна.
+1. Установите APK `XrayWatch_0.1.2_armeabi-v7a.apk` на часы поверх предыдущей версии. Установите `XrayWatch_Phone_0.1.2.apk` на сопряжённый Android-телефон.
+2. Откройте Xray Watch на часах и нажмите «Импорт с телефона». На телефоне можно также открыть компаньон вручную или передать ссылку в него через системное «Поделиться».
+3. Вставьте HTTPS-ссылку на подписку или ссылку `vless://`. Для текстового файла нажмите «Выбрать текстовый файл». Нажмите «Отправить на часы».
+4. Для подписки на часах откройте «Серверы», выберите ноду и нажмите кнопку питания. Успешная проверка показывает «Локальный прокси готов» и время HTTPS-запроса через `gstatic.com`.
 
-В aShell You выполните команду в сессии часов. В терминале ПК добавьте префикс `adb shell`, передав всю команду одним аргументом. Команда передаёт файл без вывода его содержимого. Значение проверяется после нажатия «Импорт профиля». Ошибка чтения или разбора входящего файла оставляет прежний профиль.
+Оба приложения подписаны одним сертификатом и взаимодействуют через Wear OS Data Layer на сопряжённой паре устройств с Google Play services. Оставьте Xray Watch открытым на часах до окончания передачи. Подтверждение на телефоне приходит после сохранения профиля часами.
+
+## Форматы и обновление
+
+Поддерживается одна активная подписка HTTPS, которая выдаёт текстовый список ссылок или его Base64-представление. В список включаются VLESS Reality TCP/RAW, с пустым `flow` или `xtls-rprx-vision`. Системные параметры и маршрутизация из подписки не загружаются. URL и профили хранятся в приватном каталоге часов.
+
+«Обновить подписку» доступно при выключенном локальном прокси. Последний рабочий список сохраняется при ошибке, а выбранная нода сохраняется, пока она остаётся в обновлённом списке.
+
+## Импорт через aShell You
+
+Если на часах недоступна передача через Data Layer, загрузите в `Download` текстовый файл `profile.txt` с одной HTTPS- или VLESS-ссылкой. В aShell You выполните в сессии часов:
 
 ```sh
 run-as io.github.xraywatch.app sh -c 'mkdir -p files && umask 077 && cat > files/incoming-profile.part && mv files/incoming-profile.part files/incoming-profile.txt' < /sdcard/Download/profile.txt
 ```
+
+В Xray Watch нажмите «Файл через ADB». При ошибке действующий набор профилей сохраняется.
+
+HTTP CONNECT слушает `127.0.0.1:10809`, SOCKS5 — `127.0.0.1:10808`.
 
 ## Собрать debug APK
 
@@ -22,10 +36,10 @@ run-as io.github.xraywatch.app sh -c 'mkdir -p files && umask 077 && cat > files
 ```sh
 bash tools/fetch-watch-aar.sh
 cd V2rayNG
-./gradlew :watch:testDebugUnitTest :watch:lintDebug :watch:assembleDebug
+./gradlew :watch:testDebugUnitTest :watch:lintDebug :watch:assembleDebug :watch-phone:lintDebug :watch-phone:assembleDebug
 ```
 
-В Windows выполните `fetch-watch-aar.sh` через Git Bash, затем используйте `gradlew.bat`. APK появляется в `V2rayNG/watch/build/outputs/apk/debug/watch-debug.apk`. Workflow **Xray Watch ARMv7** прикладывает проверенный debug APK и SHA-256 к запуску CI.
+В Windows выполните `fetch-watch-aar.sh` через Git Bash, затем используйте `gradlew.bat`. APK появляются в `build/outputs/apk/debug/` модулей `watch` и `watch-phone`. Workflow **Xray Watch ARMv7** прикладывает оба APK и их SHA-256 к запуску CI.
 
 [Аудит](docs/UPSTREAM_AUDIT.md) · [Архитектура](docs/ARCHITECTURE.md) · [Интерфейс](docs/UI_SPEC.md) · [ADB](docs/ADB_RECOVERY.md) · [Проверки](docs/TEST_REPORT.md)
 
