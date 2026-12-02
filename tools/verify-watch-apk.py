@@ -34,6 +34,8 @@ def main(apk, manifest):
     feature = root.find(f'./uses-feature[@{ANDROID}name="android.hardware.type.watch"]')
     require(feature is not None and feature.get(ANDROID + "required") == "true", "Missing watch feature")
     app = root.find("application")
+    icon = app.get(ANDROID + "icon")
+    require(icon is not None and icon == app.get(ANDROID + "roundIcon"), "Missing round launcher icon")
     standalone = app.find(f'./meta-data[@{ANDROID}name="com.google.android.wearable.standalone"]')
     require(standalone is not None and standalone.get(ANDROID + "value") == "true", "Missing standalone metadata")
     activities = [activity.get(ANDROID + "name") for activity in app.findall("activity")

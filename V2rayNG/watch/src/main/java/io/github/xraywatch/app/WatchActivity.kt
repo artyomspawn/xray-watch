@@ -1,11 +1,9 @@
 package io.github.xraywatch.app
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -51,9 +49,6 @@ class WatchActivity : ComponentActivity() {
         setContent {
             val proxy by model.proxy.collectAsStateWithLifecycle()
             val profile by model.profile.collectAsStateWithLifecycle()
-            val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                uri?.let(model::import)
-            }
             val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
                 model.toggle()
             }
@@ -68,13 +63,7 @@ class WatchActivity : ComponentActivity() {
                         model.toggle()
                     }
                 },
-                importProfile = {
-                    try {
-                        picker.launch(arrayOf("text/plain"))
-                    } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(this, R.string.error_picker, Toast.LENGTH_LONG).show()
-                    }
-                },
+                importProfile = model::importPending,
             )
         }
     }
@@ -95,8 +84,8 @@ private val palette = ColorScheme(
 private fun WatchScreen(proxy: ProxyState, profile: ProfileState, toggle: () -> Unit, importProfile: () -> Unit) {
     val scroll = rememberTransformingLazyColumnState()
     MaterialTheme(colorScheme = palette) {
-        AppScaffold {
-            ScreenScaffold(scrollState = scroll, contentPadding = PaddingValues(24.dp, 28.dp)) { padding ->
+        AppScaffold(timeText = {}) {
+            ScreenScaffold(scrollState = scroll, contentPadding = PaddingValues(27.dp, 30.dp)) { padding ->
                 TransformingLazyColumn(
                     modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
                     state = scroll,
@@ -111,43 +100,50 @@ private fun WatchScreen(proxy: ProxyState, profile: ProfileState, toggle: () -> 
                             color = MaterialTheme.colorScheme.onBackground,
                         )
                     }
-                    item {
-                        val action = if (proxy.active) R.string.stop_proxy else R.string.start_proxy
-                        IconButton(
-                            onClick = toggle,
-                            enabled = profile.name != null && !profile.busy && proxy.status != ProxyStatus.STOPPING,
-                            modifier = Modifier.size(64.dp),
-                        ) {
-                            Image(
-                                painterResource(R.drawable.ic_power),
-                                contentDescription = stringResource(action),
-                                modifier = Modifier.size(28.dp),
-                                colorFilter = ColorFilter.tint(androidx.wear.compose.material3.LocalContentColor.current),
+                    if (profile.name != null) {
+                        item {
+                            val action = if (proxy.active) R.string.stop_proxy else R.string.start_proxy
+                            IconButton(
+                                onClick = toggle,
+                                enabled = !profile.busy && proxy.status != ProxyStatus.STOPPING,
+                                modifier = Modifier.size(64.dp),
+                            ) {
+                                Image(
+                                    painterResource(R.drawable.ic_power),
+                                    contentDescription = stringResource(action),
+                                    modifier = Modifier.size(28.dp),
+                                    colorFilter = ColorFilter.tint(androidx.wear.compose.material3.LocalContentColor.current),
+                                )
+                            }
+                        }
+                        item {
+                            val color = when (proxy.status) {
+                                ProxyStatus.READY -> Color(0xFF51D6A0)
+                                ProxyStatus.CORE_ERROR, ProxyStatus.CHECK_ERROR -> MaterialTheme.colorScheme.error
+                                else -> MaterialTheme.colorScheme.onBackground
+                            }
+                            Text(stringResource(proxy.status.label), color = color, textAlign = TextAlign.Center)
+                        }
+                        item {
+                            Text(
+                                profile.name,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
                             )
                         }
-                    }
-                    item {
-                        val color = when (proxy.status) {
-                            ProxyStatus.READY -> Color(0xFF51D6A0)
-                            ProxyStatus.CORE_ERROR, ProxyStatus.CHECK_ERROR -> MaterialTheme.colorScheme.error
-                            else -> MaterialTheme.colorScheme.onBackground
+                        proxy.delayMs?.let { delay ->
+                            item { Text(stringResource(R.string.delay, delay)) }
                         }
-                        Text(stringResource(proxy.status.label), color = color, textAlign = TextAlign.Center)
-                    }
-                    item {
-                        val name = profile.name ?: stringResource(
-                            if (profile.busy) R.string.profile_loading else R.string.no_profile,
-                        )
-                        Text(
-                            name,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    proxy.delayMs?.let { delay ->
-                        item { Text(stringResource(R.string.delay, delay)) }
+                    } else {
+                        item {
+                            Text(
+                                stringResource(if (profile.busy) R.string.profile_loading else R.string.no_profile),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                     item {
                         Button(
@@ -171,25 +167,9 @@ private fun WatchScreen(proxy: ProxyState, profile: ProfileState, toggle: () -> 
                             )
                         }
                     }
-                    item {
-                        val muted = MaterialTheme.colorScheme.onSurfaceVariant
-                        val small = MaterialTheme.typography.bodySmall
-                        Text(
-                            stringResource(R.string.ports, VlessProfile.HTTP_PORT, VlessProfile.SOCKS_PORT),
-                            color = muted, style = small, textAlign = TextAlign.Center,
-                        )
-                    }
-                    item {
+                    if (proxy.status == ProxyStatus.READY) item {
                         Text(
                             stringResource(R.string.local_only),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    item {
-                        Text(
-                            stringResource(R.string.probe),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center,
@@ -205,4 +185,10 @@ private fun WatchScreen(proxy: ProxyState, profile: ProfileState, toggle: () -> 
 @Composable
 private fun ReadyPreview() {
     WatchScreen(ProxyState(ProxyStatus.READY, 42), ProfileState("Example", busy = false), {}, {})
+}
+
+@Preview(device = "id:wearos_small_round", locale = "ru")
+@Composable
+private fun FirstRunPreview() {
+    WatchScreen(ProxyState(), ProfileState(busy = false), {}, {})
 }

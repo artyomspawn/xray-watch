@@ -1,18 +1,18 @@
-# Xray Watch 0.1.0
+# Xray Watch 0.1.1
 
 Самостоятельный Wear OS клиент для проверки локального прокси Xray на ARMv7. Основа форка — v2rayNG 2.4.3 и его AndroidLibXrayLite. Пакет часов `io.github.xraywatch.app`, Android API 30 и выше.
 
 ## Первый запуск на Galaxy Watch
 
-1. Установите debug APK через `adb install -r XrayWatch_0.1.0_armeabi-v7a.apk` или aShell You. При использовании aShell You перенесите файл в `Download`, скопируйте его в `/data/local/tmp/xraywatch.apk` и выполните `pm install -r /data/local/tmp/xraywatch.apk`.
+1. Установите debug APK через `adb install -r XrayWatch_0.1.1_armeabi-v7a.apk` или aShell You. При использовании aShell You перенесите файл в `Download`, скопируйте его в `/data/local/tmp/xraywatch.apk` и выполните `pm install -r /data/local/tmp/xraywatch.apk`.
 2. В `Download` поместите UTF-8 файл `profile.txt` с одной вашей ссылкой VLESS Reality TCP. На ПК можно использовать `adb push profile.txt /sdcard/Download/profile.txt`. Ссылка должна содержать `security=reality`, `sni`, `fp` и `pbk`. Клиент принимает UUID, TCP/RAW, пустой `flow` или `xtls-rprx-vision`.
-3. Откройте «Импорт профиля», выберите файл, затем нажмите кнопку питания. Успешный запуск показывает «Локальный прокси готов» и время запроса HTTPS через `gstatic.com` по выбранной ноде.
+3. Перенесите файл во входящий каталог приложения командой ниже. В Xray Watch нажмите «Импорт профиля», затем кнопку питания. Успешный запуск показывает «Локальный прокси готов» и время запроса HTTPS через `gstatic.com` по выбранной ноде.
 4. Нажмите кнопку питания ещё раз для остановки. Xray слушает HTTP CONNECT на `127.0.0.1:10809` и SOCKS5 на `127.0.0.1:10808`. Системные параметры на первом этапе остаются под управлением пользователя. Профиль хранится в приватном каталоге приложения. Удалите копию из `Download`, если она больше не нужна.
 
-Если на часах недоступен системный выбор файла, для первой установки debug APK можно передать профиль прямо в его приватный каталог из CMD или POSIX shell. Выполняйте импорт до открытия приложения. Команда заменяет сохранённый профиль.
+В aShell You выполните команду в сессии часов. В терминале ПК добавьте префикс `adb shell`, передав всю команду одним аргументом. Команда передаёт файл без вывода его содержимого. Значение проверяется после нажатия «Импорт профиля». Ошибка чтения или разбора входящего файла оставляет прежний профиль.
 
 ```sh
-adb shell -T "run-as io.github.xraywatch.app sh -c 'mkdir -p files && umask 077 && cat > files/profile.new && mv files/profile.new files/profile.txt'" < profile.txt
+run-as io.github.xraywatch.app sh -c 'mkdir -p files && umask 077 && cat > files/incoming-profile.part && mv files/incoming-profile.part files/incoming-profile.txt' < /sdcard/Download/profile.txt
 ```
 
 ## Собрать debug APK

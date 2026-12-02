@@ -1,7 +1,6 @@
 package io.github.xraywatch.app
 
 import android.app.Application
-import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -18,7 +17,7 @@ internal data class ProfileState(
 )
 
 internal class WatchViewModel(private val app: Application) : AndroidViewModel(app) {
-    private val profileFile = ProfileFile(app)
+    private val profileFile = ProfileFile(app.filesDir)
     private val mutableProfile = MutableStateFlow(ProfileState())
     val profile = mutableProfile.asStateFlow()
     val proxy = CoreProxyOnlyService.state
@@ -35,17 +34,15 @@ internal class WatchViewModel(private val app: Application) : AndroidViewModel(a
         }
     }
 
-    fun import(uri: Uri) {
+    fun importPending() {
         if (profile.value.busy || proxy.value.active) return
         val before = profile.value
         mutableProfile.value = before.copy(busy = true, error = null)
         viewModelScope.launch {
             mutableProfile.value = try {
-                val name = withContext(Dispatchers.IO) {
-                    val stream = app.contentResolver.openInputStream(uri) ?: throw java.io.IOException()
-                    stream.use { profileFile.import(it).name }
-                }
-                ProfileState(name, busy = false)
+                val imported = withContext(Dispatchers.IO) { profileFile.importPending() }
+                if (imported == null) before.copy(error = R.string.error_pending)
+                else ProfileState(imported.name, busy = false)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: IllegalArgumentException) {

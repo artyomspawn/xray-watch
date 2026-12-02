@@ -1,26 +1,33 @@
 package io.github.xraywatch.app
 
-import android.content.Context
 import android.util.AtomicFile
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
 import java.io.InputStream
 
-internal class ProfileFile(context: Context) {
-    private val file = AtomicFile(File(context.filesDir, "profile.txt"))
+internal class ProfileFile(directory: File) {
+    private val file by lazy { AtomicFile(File(directory, "profile.txt")) }
+    private val pending = File(directory, "incoming-profile.txt")
 
     fun read(): VlessProfile? {
         val stream = try {
             file.openRead()
         } catch (_: FileNotFoundException) {
-            if (file.baseFile.exists()) throw java.io.IOException("Cannot read profile")
+            if (file.baseFile.exists()) throw IOException("Cannot read profile")
             return null
         }
         return stream.use { VlessProfile.parse(readLink(it)) }
     }
 
-    fun import(stream: InputStream): VlessProfile {
-        val link = readLink(stream)
+    fun importPending(): VlessProfile? {
+        val stream = try {
+            pending.inputStream()
+        } catch (_: FileNotFoundException) {
+            if (pending.exists()) throw IOException("Cannot read incoming profile")
+            return null
+        }
+        val link = stream.use(::readLink)
         val profile = VlessProfile.parse(link)
         val destination = file.startWrite()
         try {

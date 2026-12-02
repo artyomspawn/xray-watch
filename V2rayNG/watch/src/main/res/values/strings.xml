@@ -9,13 +9,11 @@
     <string name="error_core">Could not start or stop Xray</string>
     <string name="error_check">HTTPS via proxy failed</string>
     <string name="error_storage">Could not read or save the file</string>
-    <string name="error_picker">File picker unavailable. Use ADB import.</string>
-    <string name="error_profile">Expected a VLESS Reality TCP link</string>
-    <string name="no_profile">Import a VLESS Reality profile</string>
+    <string name="error_pending">Transfer profile.txt with aShell You</string>
+    <string name="error_profile">Expected a VLESS Reality TCP/RAW link</string>
+    <string name="no_profile">Add a VLESS profile</string>
     <string name="import_profile">Import profile</string>
     <string name="profile_loading">Reading profile…</string>
     <string name="delay">HTTPS · %1$d ms</string>
-    <string name="ports">HTTP %1$d · SOCKS %2$d</string>
-    <string name="local_only">System proxy managed separately</string>
-    <string name="probe">HTTPS check via gstatic.com</string>
+    <string name="local_only">Local proxy only</string>
 </resources>
