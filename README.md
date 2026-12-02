@@ -1,90 +1,34 @@
-# v2rayNG
+# Xray Watch 0.1.0
 
-A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-core) and [v2fly core](https://github.com/v2fly/v2ray-core)
+Самостоятельный Wear OS клиент для проверки локального прокси Xray на ARMv7. Основа форка — v2rayNG 2.4.3 и его AndroidLibXrayLite. Пакет часов `io.github.xraywatch.app`, Android API 30 и выше.
 
-[![API](https://img.shields.io/badge/API-24%2B-yellow.svg?style=flat)](https://developer.android.com/about/versions/lollipop)
-[![Kotlin Version](https://img.shields.io/badge/Kotlin-2.4.0-blue.svg)](https://kotlinlang.org)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/2dust/v2rayNG)](https://github.com/2dust/v2rayNG/commits/master)
-[![CodeFactor](https://www.codefactor.io/repository/github/2dust/v2rayng/badge)](https://www.codefactor.io/repository/github/2dust/v2rayng)
-[![GitHub Releases](https://img.shields.io/github/downloads/2dust/v2rayNG/latest/total?logo=github)](https://github.com/2dust/v2rayNG/releases)
-[![Chat on Telegram](https://img.shields.io/badge/Chat%20on-Telegram-brightgreen.svg)](https://t.me/v2rayn)
+## Первый запуск на Galaxy Watch
 
----
+1. Установите debug APK через `adb install -r XrayWatch_0.1.0_armeabi-v7a.apk` или aShell You. При использовании aShell You перенесите файл в `Download`, скопируйте его в `/data/local/tmp/xraywatch.apk` и выполните `pm install -r /data/local/tmp/xraywatch.apk`.
+2. В `Download` поместите UTF-8 файл `profile.txt` с одной вашей ссылкой VLESS Reality TCP. На ПК можно использовать `adb push profile.txt /sdcard/Download/profile.txt`. Ссылка должна содержать `security=reality`, `sni`, `fp` и `pbk`. Клиент принимает UUID, TCP/RAW, пустой `flow` или `xtls-rprx-vision`.
+3. Откройте «Импорт профиля», выберите файл, затем нажмите кнопку питания. Успешный запуск показывает «Локальный прокси готов» и время запроса HTTPS через `gstatic.com` по выбранной ноде.
+4. Нажмите кнопку питания ещё раз для остановки. Xray слушает HTTP CONNECT на `127.0.0.1:10809` и SOCKS5 на `127.0.0.1:10808`. Системные параметры на первом этапе остаются под управлением пользователя. Профиль хранится в приватном каталоге приложения. Удалите копию из `Download`, если она больше не нужна.
 
-## Download / 下载
+Если на часах недоступен системный выбор файла, для первой установки debug APK можно передать профиль прямо в его приватный каталог из CMD или POSIX shell. Выполняйте импорт до открытия приложения. Команда заменяет сохранённый профиль.
 
-Download the latest release here:
-
-在这里下载最新版本：
-
-[https://github.com/2dust/v2rayNG/releases](https://github.com/2dust/v2rayNG/releases)
-
-> [!TIP]
-> v2rayNG is the mobile version. For the desktop version, please visit the v2rayN \
-> v2rayNG 是手机版，电脑版请访问 v2rayN
->
-> https://github.com/2dust/v2rayN
-
----
-
-### Geoip and Geosite
-
-- geoip.dat and geosite.dat files are in `Android/data/com.v2ray.ang/files/assets` (path may differ on some Android device)
-- download feature will get enhanced version in this [repo](https://github.com/Loyalsoldier/v2ray-rules-dat) (note: it needs a working proxy)
-- latest official [domain list](https://github.com/Loyalsoldier/v2ray-rules-dat) and [ip list](https://github.com/Loyalsoldier/geoip) can be imported manually
-- possible to use a third-party dat file in the same folder, like [h2y](https://guide.v2fly.org/routing/sitedata.html#%E5%A4%96%E7%BD%AE%E7%9A%84%E5%9F%9F%E5%90%8D%E6%96%87%E4%BB%B6)
-
-More in our [wiki](https://github.com/2dust/v2rayNG/wiki)
-
-### Geoip 与 Geosite
-
-- geoip.dat 和 geosite.dat 文件位于 `Android/data/com.v2ray.ang/files/assets`（部分设备路径可能不同）
-- 下载功能将获取该 [仓库](https://github.com/Loyalsoldier/v2ray-rules-dat) 中的增强版本（注意：此功能需要一个可用的代理）
-- 最新官方 [域名列表](https://github.com/Loyalsoldier/v2ray-rules-dat) 和 [IP 列表](https://github.com/Loyalsoldier/geoip) 可手动导入
-- 也可在同一文件夹中使用第三方 dat 文件，例如 [h2y](https://guide.v2fly.org/routing/sitedata.html#%E5%A4%96%E7%BD%AE%E7%9A%84%E5%9F%9F%E5%90%8D%E6%96%87%E4%BB%B6)
-
-更多内容请见我们的 [wiki](https://github.com/2dust/v2rayNG/wiki)
-
----
-
-## Development guide / 开发指南
-
-### Note
-
-- Android project under the V2rayNG folder can be compiled directly in Android Studio, or using the Gradle wrapper. But the v2ray core inside the aar is (probably) outdated.
-- The aar can be compiled from the Golang project [AndroidLibV2rayLite](https://github.com/2dust/AndroidLibV2rayLite) or [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite). For a quick start, read the guides for [Go Mobile](https://github.com/golang/go/wiki/Mobile) and [Makefiles for Go Developers](https://tutorialedge.net/golang/makefiles-for-go-developers/).
-- v2rayNG can run on Android Emulators. For WSA, VPN permission needs to be granted via `appops set [package name] ACTIVATE_VPN allow`.
-
-### 提示
-
-- V2rayNG 文件夹下的 Android 项目可直接在 Android Studio 中编译，或使用 Gradle wrapper 编译。但 aar 内置的 v2ray core（可能）已过时。
-- aar 可由 Golang 项目 [AndroidLibV2rayLite](https://github.com/2dust/AndroidLibV2rayLite) 或 [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite) 编译而成。快速入门可参考 [Go Mobile](https://github.com/golang/go/wiki/Mobile) 指南和 [Makefiles for Go Developers](https://tutorialedge.net/golang/makefiles-for-go-developers/)。
-- v2rayNG 可在 Android 模拟器上运行。对于 WSA，需要通过 `appops set [package name] ACTIVATE_VPN allow` 授予 VPN 权限。
-
----
-
-
-## GPG Verification / GPG 签名校验
-
-Release files are signed with GPG to verify authenticity and integrity, helping prevent mirror, ISP, or CDN hijacking.
-
-发布文件已使用 GPG 签名，可用于校验文件真实性与完整性，预防镜像站、运营商或 CDN 劫持。
-
-### Fingerprint / 公钥指纹
-
-```text
-7694 5E9F 3E9A 168F 8070 F195 805D 661C
-134D FAF6 8903 C199 463C 31E5 AE90 3AE0
+```sh
+adb shell -T "run-as io.github.xraywatch.app sh -c 'mkdir -p files && umask 077 && cat > files/profile.new && mv files/profile.new files/profile.txt'" < profile.txt
 ```
 
----
+## Собрать debug APK
 
-## Community / 社区
+Нужны JDK 21, Android SDK Platform 37.1 и Build Tools 37.0.0. Gradle 9.9.2 скачивается wrapper-скриптом с проверкой SHA-256. NDK для модуля Watch не нужен: используется проверенный AAR.
 
-Telegram Group / Telegram 群组：
+```sh
+bash tools/fetch-watch-aar.sh
+cd V2rayNG
+./gradlew :watch:testDebugUnitTest :watch:lintDebug :watch:assembleDebug
+```
 
-[https://t.me/v2rayN](https://t.me/v2rayN)
+В Windows выполните `fetch-watch-aar.sh` через Git Bash, затем используйте `gradlew.bat`. APK появляется в `V2rayNG/watch/build/outputs/apk/debug/watch-debug.apk`. Workflow **Xray Watch ARMv7** прикладывает проверенный debug APK и SHA-256 к запуску CI.
 
-Telegram Channel / Telegram 频道：
+[Аудит](docs/UPSTREAM_AUDIT.md) · [Архитектура](docs/ARCHITECTURE.md) · [Интерфейс](docs/UI_SPEC.md) · [ADB](docs/ADB_RECOVERY.md) · [Проверки](docs/TEST_REPORT.md)
 
-[https://t.me/github_2dust](https://t.me/github_2dust)
+Исходники форка распространяются по GPL-3.0. Лицензия AndroidLibXrayLite — LGPL-3.0, Xray-core — MPL-2.0. Ссылки на закреплённые версии и лицензии указаны в аудите.
+
+[Исходный README v2rayNG](README_UPSTREAM.md)
