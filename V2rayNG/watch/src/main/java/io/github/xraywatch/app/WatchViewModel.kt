@@ -1,6 +1,7 @@
 package io.github.xraywatch.app
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.xraywatch.transfer.ImportTransfer
@@ -29,10 +30,14 @@ internal class WatchViewModel(private val app: Application) : AndroidViewModel(a
     private val mutableProfile = MutableStateFlow(ProfileState())
     val profile = mutableProfile.asStateFlow()
     val proxy = CoreProxyOnlyService.state
+    private val preferences = app.getSharedPreferences("proxy_mode", Context.MODE_PRIVATE)
+    private val requestSystemProxy = MutableStateFlow(preferences.getBoolean("system_proxy", false))
+    val systemProxyRequested = requestSystemProxy.asStateFlow()
 
     init {
         viewModelScope.launch {
             try {
+                CoreProxyOnlyService.recoverSystemProxy(app)
                 show(withContext(Dispatchers.IO) { profileFile.read() })
             } catch (error: CancellationException) {
                 throw error
@@ -59,6 +64,26 @@ internal class WatchViewModel(private val app: Application) : AndroidViewModel(a
 
     fun phoneUnavailable() {
         mutableProfile.value = profile.value.copy(error = R.string.error_phone)
+    }
+
+    fun toggleSystemProxy() {
+        if (proxy.value.active || profile.value.busy) return
+        val requested = !requestSystemProxy.value
+        preferences.edit().putBoolean("system_proxy", requested).apply()
+        requestSystemProxy.value = requested
+    }
+
+    fun recoverNetwork() {
+        if (proxy.value.active || profile.value.busy) return
+        val before = profile.value
+        mutableProfile.value = before.copy(busy = true)
+        viewModelScope.launch {
+            try {
+                CoreProxyOnlyService.recoverSystemProxy(app)
+            } finally {
+                mutableProfile.value = before
+            }
+        }
     }
 
     private fun importLinkInto(current: Profiles, link: String): Profiles {
@@ -115,7 +140,7 @@ internal class WatchViewModel(private val app: Application) : AndroidViewModel(a
         if (current == ProxyStatus.STOPPING || profile.value.busy || profile.value.name == null) return
         val action = if (proxy.value.active) CoreProxyOnlyService.ACTION_STOP else CoreProxyOnlyService.ACTION_START
         try {
-            CoreProxyOnlyService.command(app, action)
+            CoreProxyOnlyService.command(app, action, requestSystemProxy.value)
         } catch (_: IllegalStateException) {
             mutableProfile.value = profile.value.copy(error = R.string.error_core)
         } catch (_: SecurityException) {

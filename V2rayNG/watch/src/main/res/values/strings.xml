@@ -24,4 +24,12 @@
     <string name="error_phone">Open Xray Watch on your phone</string>
     <string name="error_subscription_format">Need a text or Base64 subscription with VLESS Reality TCP/RAW</string>
     <string name="error_subscription">Could not download the subscription</string>
+    <string name="system_mode_on">System proxy: on</string>
+    <string name="system_mode_off">System proxy: off</string>
+    <string name="system_active">System HTTP proxy active</string>
+    <string name="system_needs_permission">Grant system-proxy access via ADB</string>
+    <string name="system_existing">Another system proxy is set</string>
+    <string name="system_failed">System proxy failed</string>
+    <string name="system_restore_needed">Restore the network settings</string>
+    <string name="system_restore">Restore network</string>
 </resources>

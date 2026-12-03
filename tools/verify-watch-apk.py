@@ -14,7 +14,7 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-def main(apk, manifest):
+def main(apk, manifest, mode=""):
     with zipfile.ZipFile(apk) as archive:
         libraries = {
             entry for entry in archive.namelist()
@@ -41,7 +41,8 @@ def main(apk, manifest):
     activities = [activity.get(ANDROID + "name") for activity in app.findall("activity")
                   if activity.get(ANDROID + "exported") == "true"]
     require(activities in [[".WatchActivity"], [PACKAGE + ".WatchActivity"]], "Unexpected exported activity")
-    require("android.permission.WRITE_SECURE_SETTINGS" not in names, "Unexpected settings permission")
+    require(("android.permission.WRITE_SECURE_SETTINGS" in names) == (mode == "--system-proxy"),
+            "Unexpected settings permission for this build")
     require(not any("vpnservice" in (name or "").lower() or "bind_vpn_service" in (name or "").lower()
                     for name in names), "Unexpected VPN component")
     services = app.findall("service")

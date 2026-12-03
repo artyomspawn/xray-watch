@@ -24,4 +24,12 @@
     <string name="error_phone">Откройте Xray Watch на телефоне</string>
     <string name="error_subscription_format">Нужна подписка VLESS Reality TCP/RAW в тексте или Base64</string>
     <string name="error_subscription">Не удалось загрузить подписку</string>
+    <string name="system_mode_on">Системный прокси: вкл</string>
+    <string name="system_mode_off">Системный прокси: выкл</string>
+    <string name="system_active">Системный HTTP-прокси активен</string>
+    <string name="system_needs_permission">Выдай разрешение через ADB</string>
+    <string name="system_existing">Уже задан системный прокси</string>
+    <string name="system_failed">Системный прокси не подключился</string>
+    <string name="system_restore_needed">Нужно восстановить настройки сети</string>
+    <string name="system_restore">Восстановить сеть</string>
 </resources>

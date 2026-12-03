@@ -74,6 +74,7 @@ class WatchActivity : ComponentActivity() {
         setContent {
             val proxy by model.proxy.collectAsStateWithLifecycle()
             val profile by model.profile.collectAsStateWithLifecycle()
+            val systemProxyRequested by model.systemProxyRequested.collectAsStateWithLifecycle()
             val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
                 model.toggle()
             }
@@ -96,6 +97,9 @@ class WatchActivity : ComponentActivity() {
                 importPhone = { openImportOnPhone(model) },
                 openNodes = { showNodes = true },
                 refresh = model::refresh,
+                systemProxyRequested = systemProxyRequested,
+                toggleSystemProxy = model::toggleSystemProxy,
+                restoreNetwork = model::recoverNetwork,
             )
         }
     }
@@ -139,6 +143,9 @@ private fun WatchScreen(
     importPhone: () -> Unit,
     openNodes: () -> Unit,
     refresh: () -> Unit,
+    systemProxyRequested: Boolean = false,
+    toggleSystemProxy: () -> Unit = {},
+    restoreNetwork: () -> Unit = {},
 ) {
     val scroll = rememberTransformingLazyColumnState()
     MaterialTheme(colorScheme = palette) {
@@ -208,6 +215,36 @@ private fun WatchScreen(
                         }
                     }
                     val editable = !profile.busy && !proxy.active
+                    val systemLabel = when (proxy.system) {
+                        SystemProxyStatus.OFF -> if (proxy.status == ProxyStatus.READY) R.string.local_only else null
+                        SystemProxyStatus.ACTIVE -> R.string.system_active
+                        SystemProxyStatus.PERMISSION_REQUIRED -> R.string.system_needs_permission
+                        SystemProxyStatus.EXISTING_PROXY -> R.string.system_existing
+                        SystemProxyStatus.FAILED -> R.string.system_failed
+                        SystemProxyStatus.RESTORE_REQUIRED -> R.string.system_restore_needed
+                    }
+                    systemLabel?.let { label ->
+                        item {
+                            Text(
+                                stringResource(label),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                    if (proxy.system == SystemProxyStatus.RESTORE_REQUIRED && editable) {
+                        item { WatchButton(stringResource(R.string.system_restore), true, restoreNetwork) }
+                    }
+                    if (profile.name != null && !proxy.active) {
+                        item {
+                            WatchButton(
+                                stringResource(if (systemProxyRequested) R.string.system_mode_on else R.string.system_mode_off),
+                                editable,
+                                toggleSystemProxy,
+                            )
+                        }
+                    }
                     if (profile.hasSubscription) {
                         item { WatchButton(stringResource(R.string.nodes, profile.nodes.size), editable, openNodes) }
                         item { WatchButton(stringResource(R.string.refresh_subscription), editable, refresh) }
@@ -223,14 +260,6 @@ private fun WatchScreen(
                     }
                     item { WatchButton(stringResource(R.string.import_phone), editable, importPhone) }
                     item { WatchButton(stringResource(R.string.import_profile), editable, importProfile) }
-                    if (proxy.status == ProxyStatus.READY) item {
-                        Text(
-                            stringResource(R.string.local_only),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
                 }
             }
         }

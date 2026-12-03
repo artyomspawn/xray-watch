@@ -22,6 +22,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -29,10 +30,14 @@ import kotlinx.coroutines.withContext
 import libv2ray.CoreCallbackHandler
 import libv2ray.CoreController
 import libv2ray.Libv2ray
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.InetSocketAddress
 import java.net.Proxy
+import java.net.ProxySelector
+import java.net.URI
 import java.util.concurrent.TimeUnit
 
 internal enum class ProxyStatus(val label: Int) {
@@ -47,6 +52,7 @@ internal enum class ProxyStatus(val label: Int) {
 internal data class ProxyState(
     val status: ProxyStatus = ProxyStatus.OFF,
     val delayMs: Long? = null,
+    val system: SystemProxyStatus = SystemProxyStatus.OFF,
 ) {
     val active: Boolean
         get() = when (status) {
@@ -73,7 +79,7 @@ class CoreProxyOnlyService : Service() {
                     return START_NOT_STICKY
                 }
                 mutableState.value = ProxyState(ProxyStatus.STARTING)
-                session = scope.launch { runSession() }
+                session = scope.launch { runSession(intent.getBooleanExtra(USE_SYSTEM_PROXY, false)) }
             }
             ACTION_STOP -> {
                 if (session?.isActive == true) {
@@ -94,12 +100,15 @@ class CoreProxyOnlyService : Service() {
         super.onDestroy()
     }
 
-    private suspend fun runSession() {
+    private suspend fun runSession(useSystemProxy: Boolean) {
         var controller: CoreController? = null
         var result = ProxyStatus.OFF
         var phase = ProxyStatus.CORE_ERROR
+        val systemProxy = systemHttpProxy(applicationContext)
+        var system = SystemProxyStatus.OFF
         try {
             withContext(Dispatchers.IO) {
+                system = systemProxy.restore()
                 val profile = requireNotNull(ProfileFile(filesDir).read().selected).profile
                 Seq.setContext(applicationContext)
                 Libv2ray.initCoreEnv(filesDir.absolutePath, "")
@@ -110,13 +119,39 @@ class CoreProxyOnlyService : Service() {
             }
             phase = ProxyStatus.CHECK_ERROR
             val elapsed = withContext(Dispatchers.IO) { checkHttps() }
+            if (useSystemProxy && system == SystemProxyStatus.OFF) {
+                system = withContext(Dispatchers.IO) {
+                    val applied = systemProxy.apply()
+                    if (applied != SystemProxyStatus.ACTIVE) {
+                        applied
+                    } else {
+                        try {
+                            awaitPlatformProxy()
+                            checkHttps(usePlatformProxy = true)
+                            SystemProxyStatus.ACTIVE
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: Exception) {
+                            reportFailure("system-proxy-check", error)
+                            systemProxy.rollbackFailure()
+                        }
+                    }
+                }
+            }
             if (Build.VERSION.SDK_INT < 33 ||
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             ) {
                 getSystemService(NotificationManager::class.java)
                     .notify(NOTIFICATION_ID, notification(ProxyStatus.READY))
             }
-            mutableState.value = ProxyState(ProxyStatus.READY, elapsed)
+            mutableState.value = ProxyState(ProxyStatus.READY, elapsed, system)
+            if (system == SystemProxyStatus.ACTIVE) {
+                phase = ProxyStatus.CORE_ERROR
+                while (true) {
+                    delay(5_000)
+                    check(withContext(Dispatchers.IO) { controller?.isRunning == true })
+                }
+            }
             awaitCancellation()
         } catch (error: CancellationException) {
             throw error
@@ -130,14 +165,18 @@ class CoreProxyOnlyService : Service() {
             mutableState.value = ProxyState(ProxyStatus.STOPPING)
             withContext(NonCancellable) {
                 try {
-                    withContext(Dispatchers.IO) { controller?.stopLoop() }
+                    withContext(Dispatchers.IO) {
+                        // Restore platform routing before closing the local listening port.
+                        system = systemProxy.restore()
+                        controller?.stopLoop()
+                    }
                 } catch (error: Exception) {
                     reportFailure("stop", error)
                     result = ProxyStatus.CORE_ERROR
                 }
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
-                mutableState.value = ProxyState(result)
+                mutableState.value = ProxyState(result, system = system)
             }
         }
     }
@@ -164,22 +203,49 @@ class CoreProxyOnlyService : Service() {
             .build()
     }
 
-    private fun checkHttps(): Long {
-        val client = OkHttpClient.Builder()
-            .proxy(Proxy(Proxy.Type.HTTP, InetSocketAddress(VlessProfile.LOOPBACK, VlessProfile.HTTP_PORT)))
+    private fun checkHttps(usePlatformProxy: Boolean = false): Long {
+        val address = InetSocketAddress(VlessProfile.LOOPBACK, VlessProfile.HTTP_PORT)
+        val localProxy = Proxy(Proxy.Type.HTTP, address)
+        var usedLocalProxy = false
+        val builder = OkHttpClient.Builder()
             .callTimeout(8, TimeUnit.SECONDS)
             .followRedirects(false)
             .retryOnConnectionFailure(false)
-            .build()
+        if (usePlatformProxy) {
+            builder.eventListener(object : EventListener() {
+                override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) {
+                    usedLocalProxy = isLocalHttpProxy(proxy)
+                }
+            })
+        } else {
+            builder.proxy(localProxy)
+        }
+        val client = builder.build()
         val start = SystemClock.elapsedRealtime()
         try {
             client.newCall(Request.Builder().url(PROBE_URL).build()).execute().use {
-                check(it.code == 204)
+                check(it.code == 204 && (!usePlatformProxy || usedLocalProxy))
             }
             return SystemClock.elapsedRealtime() - start
         } finally {
             client.connectionPool.evictAll()
         }
+    }
+
+    private suspend fun awaitPlatformProxy() {
+        repeat(20) {
+            if (ProxySelector.getDefault()?.select(URI(PROBE_URL))?.firstOrNull()?.let(::isLocalHttpProxy) == true) {
+                return
+            }
+            delay(250)
+        }
+        error("Platform proxy not selected")
+    }
+
+    private fun isLocalHttpProxy(proxy: Proxy): Boolean {
+        val address = proxy.address() as? InetSocketAddress ?: return false
+        return proxy.type() == Proxy.Type.HTTP &&
+            address.hostString == VlessProfile.LOOPBACK && address.port == VlessProfile.HTTP_PORT
     }
 
     private fun reportFailure(phase: String, error: Throwable) {
@@ -196,6 +262,7 @@ class CoreProxyOnlyService : Service() {
     companion object {
         internal const val ACTION_START = "io.github.xraywatch.app.START"
         internal const val ACTION_STOP = "io.github.xraywatch.app.STOP"
+        private const val USE_SYSTEM_PROXY = "use_system_proxy"
         private const val CHANNEL_ID = "proxy"
         private const val NOTIFICATION_ID = 1
         private const val PROBE_URL = "https://www.gstatic.com/generate_204"
@@ -203,9 +270,15 @@ class CoreProxyOnlyService : Service() {
         private val mutableState = MutableStateFlow(ProxyState())
         internal val state = mutableState.asStateFlow()
 
-        internal fun command(context: Context, action: String) {
+        internal suspend fun recoverSystemProxy(context: Context) {
+            if (mutableState.value.active) return
+            val recovered = withContext(Dispatchers.IO) { systemHttpProxy(context).restore() }
+            if (!mutableState.value.active) mutableState.value = mutableState.value.copy(system = recovered)
+        }
+
+        internal fun command(context: Context, action: String, useSystemProxy: Boolean = false) {
             val intent = Intent(context, CoreProxyOnlyService::class.java).setAction(action)
-            if (action == ACTION_START) context.startForegroundService(intent)
+            if (action == ACTION_START) context.startForegroundService(intent.putExtra(USE_SYSTEM_PROXY, useSystemProxy))
             else context.startService(intent)
         }
     }
