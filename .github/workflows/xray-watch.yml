@@ -35,9 +35,9 @@ jobs:
       - name: Verify and stage APK
         run: |
           mkdir -p dist
-          cp V2rayNG/watch/build/outputs/apk/debug/watch-debug.apk dist/XrayWatch_0.1.4_armeabi-v7a.apk
+          cp V2rayNG/watch/build/outputs/apk/debug/watch-debug.apk dist/XrayWatch_0.1.5_armeabi-v7a.apk
           cp V2rayNG/watch-phone/build/outputs/apk/debug/watch-phone-debug.apk dist/XrayWatch_Phone_0.1.2.apk
-          watch_apk=dist/XrayWatch_0.1.4_armeabi-v7a.apk
+          watch_apk=dist/XrayWatch_0.1.5_armeabi-v7a.apk
           phone_apk=dist/XrayWatch_Phone_0.1.2.apk
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$watch_apk" > dist/manifest.xml
           python3 tools/verify-watch-apk.py "$watch_apk" dist/manifest.xml --system-proxy
