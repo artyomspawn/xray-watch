@@ -74,7 +74,6 @@ class WatchActivity : ComponentActivity() {
         setContent {
             val proxy by model.proxy.collectAsStateWithLifecycle()
             val profile by model.profile.collectAsStateWithLifecycle()
-            val systemProxyRequested by model.systemProxyRequested.collectAsStateWithLifecycle()
             val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
                 model.toggle()
             }
@@ -97,8 +96,6 @@ class WatchActivity : ComponentActivity() {
                 importPhone = { openImportOnPhone(model) },
                 openNodes = { showNodes = true },
                 refresh = model::refresh,
-                systemProxyRequested = systemProxyRequested,
-                toggleSystemProxy = model::toggleSystemProxy,
                 restoreNetwork = model::recoverNetwork,
             )
         }
@@ -143,8 +140,6 @@ private fun WatchScreen(
     importPhone: () -> Unit,
     openNodes: () -> Unit,
     refresh: () -> Unit,
-    systemProxyRequested: Boolean = false,
-    toggleSystemProxy: () -> Unit = {},
     restoreNetwork: () -> Unit = {},
 ) {
     val scroll = rememberTransformingLazyColumnState()
@@ -235,15 +230,6 @@ private fun WatchScreen(
                     }
                     if (proxy.system == SystemProxyStatus.RESTORE_REQUIRED && editable) {
                         item { WatchButton(stringResource(R.string.system_restore), true, restoreNetwork) }
-                    }
-                    if (profile.name != null && !proxy.active) {
-                        item {
-                            WatchButton(
-                                stringResource(if (systemProxyRequested) R.string.system_mode_on else R.string.system_mode_off),
-                                editable,
-                                toggleSystemProxy,
-                            )
-                        }
                     }
                     if (profile.hasSubscription) {
                         item { WatchButton(stringResource(R.string.nodes, profile.nodes.size), editable, openNodes) }

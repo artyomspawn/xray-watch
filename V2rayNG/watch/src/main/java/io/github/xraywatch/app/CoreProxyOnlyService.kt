@@ -79,7 +79,7 @@ class CoreProxyOnlyService : Service() {
                     return START_NOT_STICKY
                 }
                 mutableState.value = ProxyState(ProxyStatus.STARTING)
-                session = scope.launch { runSession(intent.getBooleanExtra(USE_SYSTEM_PROXY, false)) }
+                session = scope.launch { runSession() }
             }
             ACTION_STOP -> {
                 if (session?.isActive == true) {
@@ -100,7 +100,7 @@ class CoreProxyOnlyService : Service() {
         super.onDestroy()
     }
 
-    private suspend fun runSession(useSystemProxy: Boolean) {
+    private suspend fun runSession() {
         var controller: CoreController? = null
         var result = ProxyStatus.OFF
         var phase = ProxyStatus.CORE_ERROR
@@ -119,7 +119,7 @@ class CoreProxyOnlyService : Service() {
             }
             phase = ProxyStatus.CHECK_ERROR
             val elapsed = withContext(Dispatchers.IO) { checkHttps() }
-            if (useSystemProxy && system == SystemProxyStatus.OFF) {
+            if (system == SystemProxyStatus.OFF) {
                 system = withContext(Dispatchers.IO) {
                     val applied = systemProxy.apply()
                     if (applied != SystemProxyStatus.ACTIVE) {
@@ -262,7 +262,6 @@ class CoreProxyOnlyService : Service() {
     companion object {
         internal const val ACTION_START = "io.github.xraywatch.app.START"
         internal const val ACTION_STOP = "io.github.xraywatch.app.STOP"
-        private const val USE_SYSTEM_PROXY = "use_system_proxy"
         private const val CHANNEL_ID = "proxy"
         private const val NOTIFICATION_ID = 1
         private const val PROBE_URL = "https://www.gstatic.com/generate_204"
@@ -276,9 +275,9 @@ class CoreProxyOnlyService : Service() {
             if (!mutableState.value.active) mutableState.value = mutableState.value.copy(system = recovered)
         }
 
-        internal fun command(context: Context, action: String, useSystemProxy: Boolean = false) {
+        internal fun command(context: Context, action: String) {
             val intent = Intent(context, CoreProxyOnlyService::class.java).setAction(action)
-            if (action == ACTION_START) context.startForegroundService(intent.putExtra(USE_SYSTEM_PROXY, useSystemProxy))
+            if (action == ACTION_START) context.startForegroundService(intent)
             else context.startService(intent)
         }
     }
