@@ -2,6 +2,7 @@ package io.github.xraywatch.phone
 
 import android.app.Application
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -38,6 +39,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Wearable
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import io.github.xraywatch.transfer.ImportTransfer
 import io.github.xraywatch.transfer.readTextBounded
 import kotlinx.coroutines.CancellationException
@@ -77,6 +81,11 @@ class ImportActivity : ComponentActivity() {
                             enabled = !state.busy,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         )
+                        OutlinedButton(
+                            onClick = { model.scanQr(this@ImportActivity) },
+                            enabled = !state.busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(stringResource(R.string.phone_scan_qr)) }
                         OutlinedButton(
                             onClick = {
                                 try {
@@ -132,6 +141,28 @@ internal class ImportViewModel(private val app: Application) : AndroidViewModel(
         mutableState.value = state.value.copy(busy = false, feedback = R.string.phone_file_error)
     }
 
+    fun scanQr(context: Context) {
+        val current = state.value
+        if (current.busy) return
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+            .enableAutoZoom()
+            .build()
+        mutableState.value = current.copy(busy = true, feedback = null)
+        GmsBarcodeScanning.getClient(context, options).startScan()
+            .addOnCompleteListener { result ->
+                mutableState.value = when {
+                    result.isCanceled -> current
+                    !result.isSuccessful -> current.copy(feedback = R.string.phone_qr_failed)
+                    else -> {
+                        val link = result.result.rawValue?.toImportLink()
+                        if (link == null) current.copy(feedback = R.string.phone_invalid)
+                        else ImportState(link)
+                    }
+                }
+            }
+    }
+
     fun readFile(uri: Uri) {
         if (state.value.busy) return
         mutableState.value = state.value.copy(busy = true, feedback = null)
@@ -152,15 +183,12 @@ internal class ImportViewModel(private val app: Application) : AndroidViewModel(
     fun send() {
         val current = state.value
         if (current.busy) return
-        val link = current.link.trim()
-        val bytes = link.toByteArray(Charsets.UTF_8)
-        if (bytes.size !in 1..ImportTransfer.MAX_BYTES ||
-            !(link.startsWith("https://", true) || link.startsWith("vless://", true)) ||
-            link.any(Char::isISOControl)
-        ) {
+        val link = current.link.toImportLink()
+        if (link == null) {
             mutableState.value = current.copy(feedback = R.string.phone_invalid)
             return
         }
+        val bytes = link.toByteArray(Charsets.UTF_8)
         mutableState.value = current.copy(busy = true, feedback = null)
         Wearable.getCapabilityClient(app)
             .getCapability(ImportTransfer.CAPABILITY, CapabilityClient.FILTER_REACHABLE)
@@ -187,4 +215,13 @@ internal class ImportViewModel(private val app: Application) : AndroidViewModel(
                 }
             }
     }
+}
+
+internal fun String.toImportLink(): String? {
+    val link = trim()
+    if (!(link.startsWith("https://", true) || link.startsWith("vless://", true)) ||
+        link.any(Char::isISOControl) ||
+        link.toByteArray(Charsets.UTF_8).size > ImportTransfer.MAX_BYTES
+    ) return null
+    return link
 }

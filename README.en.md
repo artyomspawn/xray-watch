@@ -12,7 +12,7 @@ Download an APK from [Releases](https://github.com/artyomspawn/xray-watch/releas
 |---|---|
 | `XrayWatch_0.1.5_armeabi-v7a.apk` | Watches that support 32-bit ARM apps, including the tested SM-L715F |
 | `XrayWatch_0.1.5_arm64-v8a.apk` | Watches that support 64-bit ARM apps |
-| `XrayWatch_Phone_0.1.2.apk` | Android phone used to send a subscription or profile to the watch |
+| [`XrayWatch_Phone_0.1.3.apk`](https://github.com/artyomspawn/xray-watch/releases/tag/phone-v0.1.3) | Android phone used to send a subscription or profile to the watch |
 
 Run `getprop ro.product.cpu.abilist` in the watch's ADB shell to list its supported ABIs. From a computer, install the matching APK with `adb install -r PATH_TO_APK`. From aShell You, copy the APK from `Download` to `/data/local/tmp` and pass that path to `pm install -r`.
 
@@ -20,12 +20,14 @@ These are debug builds for sideloading. The ARM64 APK passed build and package c
 
 ## Import from your phone
 
-1. Install the matching watch APK and `XrayWatch_Phone_0.1.2.apk` on your phone.
+1. Install the matching watch APK and `XrayWatch_Phone_0.1.3.apk` on your phone.
 2. Open Xray Watch on your watch and tap **Import from phone**. You can also open the phone companion or share a link to it from Android's share menu.
-3. Paste an HTTPS subscription URL or a `vless://` link. To import a local text file, tap **Choose text file**. Tap **Send to watch**.
+3. Paste an HTTPS subscription URL or a `vless://` link. Tap **Scan QR code** to read a QR code or **Choose a text file** to import a file. Review the link and tap **Send to watch**.
 4. For a subscription, open the server list, choose a server and tap the power button. A successful check shows the proxy status and the time of an HTTPS request through `gstatic.com`.
 
 The watch and phone apps use Wear OS Data Layer on a paired device with Google Play services. Both APKs must have the same signing certificate. Keep Xray Watch open during the transfer. The companion confirms when the watch saves the profile.
+
+Google Play services may download the QR scanning module on first use. The phone needs an internet connection for this download.
 
 ## Supported profiles
 
@@ -64,7 +66,7 @@ The build requires JDK 21, Android SDK Platform 37.1 and Build Tools 37.0.0. The
 ```sh
 bash tools/fetch-watch-aar.sh
 cd V2rayNG
-./gradlew :watch:testDebugUnitTest :watch:lintDebug :watch:assembleDebug :watch-phone:lintDebug :watch-phone:assembleDebug
+./gradlew :watch:testDebugUnitTest :watch:lintDebug :watch:assembleDebug :watch-phone:testDebugUnitTest :watch-phone:lintDebug :watch-phone:assembleDebug
 ```
 
 On Windows, run the fetch script in Git Bash and use `gradlew.bat`. The builds appear under each module's `build/outputs/apk/debug/` directory. The **Xray Watch** workflow produces separate ARMv7 and ARM64 watch APKs, the phone companion and SHA-256 checksums.

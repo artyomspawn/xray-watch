@@ -1,8 +1,10 @@
 <resources>
     <string name="phone_app_name">Xray Watch</string>
-    <string name="phone_instruction">Open Xray Watch on your Galaxy Watch. Paste a subscription or server link here.</string>
+    <string name="phone_instruction">Open Xray Watch on your watch. Add a subscription or server link below.</string>
     <string name="phone_link">HTTPS or VLESS link</string>
     <string name="phone_select_file">Choose a text file</string>
+    <string name="phone_scan_qr">Scan QR code</string>
+    <string name="phone_qr_failed">Could not open the scanner. Check Google Play services and try again.</string>
     <string name="phone_send">Send to watch</string>
     <string name="phone_wait">Working…</string>
     <string name="phone_file_error">Could not read the file</string>

@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.xraywatch.app"
         minSdk = 30
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.1.3"
     }
 
     compileOptions {
@@ -41,6 +41,7 @@ android {
         java.srcDir("../watch-transfer")
         res.srcDir("../watch-transfer/res")
     }
+    testOptions { unitTests.all { it.useJUnitPlatform() } }
 }
 
 dependencies {
@@ -52,4 +53,8 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.play.services.wearable)
+    implementation(libs.play.services.code.scanner)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
