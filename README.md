@@ -1,5 +1,7 @@
 # Xray Watch 0.1.5
 
+**Русский** · [English](README.en.md)
+
 Самостоятельный клиент Xray для Wear OS с локальными HTTP и SOCKS5-прокси. Основа форка — v2rayNG 2.4.3 и AndroidLibXrayLite.
 
 ## Установка на часы
