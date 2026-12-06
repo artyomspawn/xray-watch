@@ -1,4 +1,4 @@
-name: Xray Watch ARMv7
+name: Xray Watch
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ on:
       - 'V2rayNG/**'
       - 'tools/*watch*'
   push:
-    branches: [xray-watch]
+    branches: [main, xray-watch]
 
 permissions:
   contents: read
@@ -35,21 +35,24 @@ jobs:
       - name: Verify and stage APK
         run: |
           mkdir -p dist
-          cp V2rayNG/watch/build/outputs/apk/debug/watch-debug.apk dist/XrayWatch_0.1.5_armeabi-v7a.apk
           cp V2rayNG/watch-phone/build/outputs/apk/debug/watch-phone-debug.apk dist/XrayWatch_Phone_0.1.2.apk
-          watch_apk=dist/XrayWatch_0.1.5_armeabi-v7a.apk
           phone_apk=dist/XrayWatch_Phone_0.1.2.apk
-          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$watch_apk" > dist/manifest.xml
-          python3 tools/verify-watch-apk.py "$watch_apk" dist/manifest.xml --system-proxy
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
-          watch_certificate=$("$signer" verify --print-certs "$watch_apk" | grep 'certificate SHA-256 digest')
           phone_certificate=$("$signer" verify --print-certs "$phone_apk" | grep 'certificate SHA-256 digest')
-          test "$watch_certificate" = "$phone_certificate"
+          for abi in armeabi-v7a arm64-v8a; do
+            watch_apk="dist/XrayWatch_0.1.5_${abi}.apk"
+            cp "V2rayNG/watch/build/outputs/apk/debug/watch-${abi}-debug.apk" "$watch_apk"
+            "$analyzer" manifest print "$watch_apk" > dist/manifest.xml
+            python3 tools/verify-watch-apk.py "$watch_apk" dist/manifest.xml --abi "$abi" --system-proxy
+            watch_certificate=$("$signer" verify --print-certs "$watch_apk" | grep 'certificate SHA-256 digest')
+            test "$watch_certificate" = "$phone_certificate"
+          done
           cd dist
           sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
         with:
-          name: XrayWatch_armeabi-v7a
+          name: XrayWatch_APKs
           path: |
             dist/*.apk
             dist/SHA256SUMS.txt

@@ -19,7 +19,14 @@ android {
         targetSdk = 37
         versionCode = 6
         versionName = "0.1.5"
-        ndk { abiFilters += "armeabi-v7a" }
+    }
+
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a")
+        }
     }
 
     compileOptions {

@@ -1,10 +1,24 @@
 # Xray Watch 0.1.5
 
-Самостоятельный Wear OS клиент локального прокси Xray. Приложение часов собирается для ARMv7, компаньон — для Android-телефона. Основа форка — v2rayNG 2.4.3 и его AndroidLibXrayLite.
+Самостоятельный клиент Xray для Wear OS с локальными HTTP и SOCKS5-прокси. Основа форка — v2rayNG 2.4.3 и AndroidLibXrayLite.
+
+## Установка на часы
+
+Скачайте APK из [Releases](https://github.com/artyomspawn/xray-watch/releases). Для установки нужны Wear OS 3 или новее и доступ к ADB.
+
+| Файл | Устройство |
+|---|---|
+| `XrayWatch_0.1.5_armeabi-v7a.apk` | Часы с поддержкой 32-битных приложений ARM, включая проверенную модель SM-L715F |
+| `XrayWatch_0.1.5_arm64-v8a.apk` | Часы с поддержкой 64-битных приложений ARM |
+| `XrayWatch_Phone_0.1.2.apk` | Android-телефон для передачи подписки или профиля на часы |
+
+В сессии ADB на часах команда `getprop ro.product.cpu.abilist` покажет поддерживаемые ABI. С компьютера установите подходящий APK командой `adb install -r ПУТЬ_К_APK`. Для установки через aShell You скопируйте выбранный файл из `Download` в `/data/local/tmp` и передайте его путь в `pm install -r`.
+
+Это отладочная сборка для ручной установки. Работа ARM64 проверена при сборке и анализе APK. Запуск на часах ARM64 ещё предстоит проверить.
 
 ## Импорт с телефона
 
-1. Установите APK `XrayWatch_0.1.5_armeabi-v7a.apk` на часы поверх предыдущей версии. Для импорта с телефона подходит `XrayWatch_Phone_0.1.2.apk`.
+1. Установите подходящий APK на часы и `XrayWatch_Phone_0.1.2.apk` на телефон.
 2. Откройте Xray Watch на часах и нажмите «Импорт с телефона». На телефоне можно также открыть компаньон вручную или передать ссылку в него через системное «Поделиться».
 3. Вставьте HTTPS-ссылку на подписку или ссылку `vless://`. Для текстового файла нажмите «Выбрать текстовый файл». Нажмите «Отправить на часы».
 4. Для подписки на часах откройте «Серверы», выберите ноду и нажмите кнопку питания. Успешная проверка показывает «Локальный прокси готов» и время HTTPS-запроса через `gstatic.com`.
@@ -51,7 +65,7 @@ cd V2rayNG
 ./gradlew :watch:testDebugUnitTest :watch:lintDebug :watch:assembleDebug :watch-phone:lintDebug :watch-phone:assembleDebug
 ```
 
-В Windows выполните `fetch-watch-aar.sh` через Git Bash, затем используйте `gradlew.bat`. APK появляются в `build/outputs/apk/debug/` модулей `watch` и `watch-phone`. Workflow **Xray Watch ARMv7** прикладывает оба APK и их SHA-256 к запуску CI.
+В Windows выполните `fetch-watch-aar.sh` через Git Bash, затем используйте `gradlew.bat`. APK появляются в `build/outputs/apk/debug/` модулей `watch` и `watch-phone`. Workflow **Xray Watch** собирает отдельные APK для ARMv7 и ARM64, компаньон и файл контрольных сумм SHA-256.
 
 [Аудит](docs/UPSTREAM_AUDIT.md) · [Архитектура](docs/ARCHITECTURE.md) · [Интерфейс](docs/UI_SPEC.md) · [ADB](docs/ADB_RECOVERY.md) · [Проверки](docs/TEST_REPORT.md)
 
