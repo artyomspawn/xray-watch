@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
+import androidx.wear.tiles.TileService
 import go.Seq
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -74,16 +75,16 @@ class CoreProxyOnlyService : Service() {
                     startForeground(NOTIFICATION_ID, notification(ProxyStatus.STARTING))
                 } catch (error: RuntimeException) {
                     reportFailure("foreground", error)
-                    mutableState.value = ProxyState(ProxyStatus.CORE_ERROR)
+                    publishState(ProxyState(ProxyStatus.CORE_ERROR))
                     stopSelf()
                     return START_NOT_STICKY
                 }
-                mutableState.value = ProxyState(ProxyStatus.STARTING)
+                publishState(ProxyState(ProxyStatus.STARTING))
                 session = scope.launch { runSession() }
             }
             ACTION_STOP -> {
                 if (session?.isActive == true) {
-                    mutableState.value = ProxyState(ProxyStatus.STOPPING)
+                    publishState(ProxyState(ProxyStatus.STOPPING))
                     session?.cancel()
                 } else if (session == null) {
                     stopSelf()
@@ -95,7 +96,7 @@ class CoreProxyOnlyService : Service() {
     }
 
     override fun onDestroy() {
-        if (session?.isActive == true) mutableState.value = ProxyState(ProxyStatus.STOPPING)
+        if (session?.isActive == true) publishState(ProxyState(ProxyStatus.STOPPING))
         scope.cancel()
         super.onDestroy()
     }
@@ -144,7 +145,7 @@ class CoreProxyOnlyService : Service() {
                 getSystemService(NotificationManager::class.java)
                     .notify(NOTIFICATION_ID, notification(ProxyStatus.READY))
             }
-            mutableState.value = ProxyState(ProxyStatus.READY, elapsed, system)
+            publishState(ProxyState(ProxyStatus.READY, elapsed, system))
             if (system == SystemProxyStatus.ACTIVE) {
                 phase = ProxyStatus.CORE_ERROR
                 while (true) {
@@ -162,7 +163,7 @@ class CoreProxyOnlyService : Service() {
             reportFailure("jni", error)
             result = ProxyStatus.CORE_ERROR
         } finally {
-            mutableState.value = ProxyState(ProxyStatus.STOPPING)
+            publishState(ProxyState(ProxyStatus.STOPPING))
             withContext(NonCancellable) {
                 try {
                     withContext(Dispatchers.IO) {
@@ -176,7 +177,7 @@ class CoreProxyOnlyService : Service() {
                 }
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
-                mutableState.value = ProxyState(result, system = system)
+                publishState(ProxyState(result, system = system))
             }
         }
     }
@@ -257,6 +258,17 @@ class CoreProxyOnlyService : Service() {
         override fun startup() = 0L
         override fun shutdown() = 0L
         override fun onEmitStatus(code: Long, status: String?) = 0L
+    }
+
+    private fun publishState(next: ProxyState) {
+        val previous = mutableState.value
+        mutableState.value = next
+        if (previous.status == next.status) return
+        try {
+            TileService.getUpdater(applicationContext).requestUpdate(ProxyTileService::class.java)
+        } catch (error: RuntimeException) {
+            reportFailure("tile-update", error)
+        }
     }
 
     companion object {

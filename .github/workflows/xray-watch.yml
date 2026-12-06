@@ -41,7 +41,7 @@ jobs:
           signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           phone_certificate=$("$signer" verify --print-certs "$phone_apk" | grep 'certificate SHA-256 digest')
           for abi in armeabi-v7a arm64-v8a; do
-            watch_apk="dist/XrayWatch_0.1.5_${abi}.apk"
+            watch_apk="dist/XrayWatch_0.1.6_${abi}.apk"
             cp "V2rayNG/watch/build/outputs/apk/debug/watch-${abi}-debug.apk" "$watch_apk"
             "$analyzer" manifest print "$watch_apk" > dist/manifest.xml
             python3 tools/verify-watch-apk.py "$watch_apk" dist/manifest.xml --abi "$abi" --system-proxy

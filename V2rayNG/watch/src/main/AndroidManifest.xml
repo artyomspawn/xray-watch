@@ -17,6 +17,7 @@
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
         <activity android:name=".WatchActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:taskAffinity="${applicationId}.wear">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -28,6 +29,17 @@
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-started loopback HTTP and SOCKS proxy session" />
+        </service>
+        <service
+            android:name=".ProxyTileService"
+            android:description="@string/tile_description"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
         </service>
     </application>
 </manifest>

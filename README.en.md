@@ -1,4 +1,4 @@
-# Xray Watch 0.1.5
+# Xray Watch 0.1.6
 
 [Русский](README.md) · **English**
 
@@ -10,13 +10,17 @@ Download an APK from [Releases](https://github.com/artyomspawn/xray-watch/releas
 
 | File | Device |
 |---|---|
-| `XrayWatch_0.1.5_armeabi-v7a.apk` | Watches that support 32-bit ARM apps, including the tested SM-L715F |
-| `XrayWatch_0.1.5_arm64-v8a.apk` | Watches that support 64-bit ARM apps |
+| `XrayWatch_0.1.6_armeabi-v7a.apk` | Watches that support 32-bit ARM apps, including the SM-L715F |
+| `XrayWatch_0.1.6_arm64-v8a.apk` | Watches that support 64-bit ARM apps |
 | [`XrayWatch_Phone_0.1.3.apk`](https://github.com/artyomspawn/xray-watch/releases/tag/phone-v0.1.3) | Android phone used to send a subscription or profile to the watch |
 
 Run `getprop ro.product.cpu.abilist` in the watch's ADB shell to list its supported ABIs. From a computer, install the matching APK with `adb install -r PATH_TO_APK`. From aShell You, copy the APK from `Download` to `/data/local/tmp` and pass that path to `pm install -r`.
 
 These are debug builds for sideloading. The ARM64 APK passed build and package checks. It still needs testing on a physical ARM64 watch.
+
+## Wear OS tile
+
+Swipe left on the watch face, scroll to **Add tiles**, and select **Xray Watch**. Tap **Connect** or **Disconnect** on the tile. The tile opens Xray Watch and applies the action using the selected profile. If you have not imported a profile yet, the import screen opens.
 
 ## Import from your phone
 

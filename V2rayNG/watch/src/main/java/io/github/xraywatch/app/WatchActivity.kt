@@ -36,6 +36,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.wear.remote.interactions.RemoteActivityHelper
@@ -52,15 +54,20 @@ import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Wearable
 import io.github.xraywatch.transfer.ImportTransfer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class WatchActivity : ComponentActivity() {
     private val messages by lazy { Wearable.getMessageClient(this) }
+    private val model by lazy { ViewModelProvider(this)[WatchViewModel::class.java] }
     private lateinit var importRpc: MessageClient.RpcService
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val model = ViewModelProvider(this)[WatchViewModel::class.java]
+        if (savedInstanceState == null) handleTileAction(intent)
         importRpc = MessageClient.RpcService { _, path, data ->
             val reply = TaskCompletionSource<ByteArray>()
             if (path == ImportTransfer.PATH && data.size in 1..ImportTransfer.MAX_BYTES) {
@@ -98,6 +105,25 @@ class WatchActivity : ComponentActivity() {
                 refresh = model::refresh,
                 restoreNetwork = model::recoverNetwork,
             )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleTileAction(intent)
+    }
+
+    private fun handleTileAction(intent: Intent) {
+        val token = intent.getStringExtra(ProxyTileService.EXTRA_TOKEN) ?: return
+        if (!intent.hasExtra(ProxyTileService.EXTRA_ENABLE)) return
+        val enabled = intent.getBooleanExtra(ProxyTileService.EXTRA_ENABLE, false)
+        intent.removeExtra(ProxyTileService.EXTRA_TOKEN)
+        intent.removeExtra(ProxyTileService.EXTRA_ENABLE)
+        lifecycleScope.launch {
+            val trusted = withContext(Dispatchers.IO) { ProxyTileService.acceptsToken(applicationContext, token) }
+            if (!trusted) return@launch
+            model.profile.first { !it.busy }
+            lifecycle.withResumed { model.setProxyEnabled(enabled) }
         }
     }
 

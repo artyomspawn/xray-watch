@@ -1,5 +1,10 @@
 <resources>
     <string name="app_name">Xray Watch</string>
+    <string name="tile_description">Connect, disconnect and check proxy status</string>
+    <string name="tile_connect">Connect</string>
+    <string name="tile_disconnect">Disconnect</string>
+    <string name="tile_connected">Proxy is on</string>
+    <string name="tile_failed">Connection failed</string>
     <string name="start_proxy">Start proxy</string>
     <string name="stop_proxy">Stop proxy</string>
     <string name="status_off">Proxy off</string>

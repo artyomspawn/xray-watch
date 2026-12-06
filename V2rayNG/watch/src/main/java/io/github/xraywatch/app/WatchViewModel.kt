@@ -125,9 +125,15 @@ internal class WatchViewModel(private val app: Application) : AndroidViewModel(a
     }
 
     fun toggle() {
-        val current = proxy.value.status
-        if (current == ProxyStatus.STOPPING || profile.value.busy || profile.value.name == null) return
-        val action = if (proxy.value.active) CoreProxyOnlyService.ACTION_STOP else CoreProxyOnlyService.ACTION_START
+        setProxyEnabled(!proxy.value.active)
+    }
+
+    fun setProxyEnabled(enabled: Boolean) {
+        val current = proxy.value
+        if (current.status == ProxyStatus.STOPPING || current.active == enabled ||
+            profile.value.busy || profile.value.name == null
+        ) return
+        val action = if (enabled) CoreProxyOnlyService.ACTION_START else CoreProxyOnlyService.ACTION_STOP
         try {
             CoreProxyOnlyService.command(app, action)
         } catch (_: IllegalStateException) {

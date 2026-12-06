@@ -49,13 +49,18 @@ def main(apk, manifest, abi, system_proxy):
             "Unexpected settings permission for this build")
     require(not any("vpnservice" in (name or "").lower() or "bind_vpn_service" in (name or "").lower()
                     for name in names), "Unexpected VPN component")
-    services = app.findall("service")
-    require(len(services) == 1, "Expected exactly one app service")
-    service = services[0]
-    require(service.get(ANDROID + "name") in {".CoreProxyOnlyService", PACKAGE + ".CoreProxyOnlyService"}
-            and service.get(ANDROID + "exported") == "false"
+    services = {node.get(ANDROID + "name").rsplit(".", 1)[-1]: node for node in app.findall("service")}
+    require(len(app.findall("service")) == 2 and services.keys() == {"CoreProxyOnlyService", "ProxyTileService"},
+            "Expected the proxy service and tile provider")
+    service = services["CoreProxyOnlyService"]
+    require(service.get(ANDROID + "exported") == "false"
             and service.get(ANDROID + "foregroundServiceType") in {"specialUse", "0x40000000", "1073741824"},
             "Unexpected proxy service declaration")
+    tile = services["ProxyTileService"]
+    require(tile.get(ANDROID + "exported") == "true"
+            and tile.get(ANDROID + "permission") == "com.google.android.wearable.permission.BIND_TILE_PROVIDER"
+            and tile.find(f'./intent-filter/action[@{ANDROID}name="androidx.wear.tiles.action.BIND_TILE_PROVIDER"]') is not None,
+            "Unexpected tile service declaration")
     print(f"Wear manifest and {abi} APK contents verified")
 
 

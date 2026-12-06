@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.xraywatch.app"
         minSdk = 30
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.1.5"
+        versionCode = 7
+        versionName = "0.1.6"
     }
 
     splits {
@@ -69,6 +69,8 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.wear.compose.material3)
+    implementation(libs.wear.tiles)
+    implementation(libs.wear.protolayout.material3)
     implementation(libs.wear.remote.interactions)
     implementation(libs.play.services.wearable)
     testImplementation(platform(libs.junit.bom))

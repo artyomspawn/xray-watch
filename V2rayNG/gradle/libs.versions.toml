@@ -24,11 +24,15 @@ tvMaterial = "1.1.0"
 reorderable = "3.1.0"
 coil = "3.6.3"
 wearCompose = "1.5.0"
+wearTiles = "1.6.2"
+wearProtoLayout = "1.4.2"
 wearRemoteInteractions = "1.2.0"
 playServicesWearable = "20.0.1"
 playServicesCodeScanner = "16.1.0"
 [libraries]
 wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wearCompose" }
+wear-tiles = { module = "androidx.wear.tiles:tiles", version.ref = "wearTiles" }
+wear-protolayout-material3 = { module = "androidx.wear.protolayout:protolayout-material3", version.ref = "wearProtoLayout" }
 wear-remote-interactions = { module = "androidx.wear:wear-remote-interactions", version.ref = "wearRemoteInteractions" }
 play-services-wearable = { module = "com.google.android.gms:play-services-wearable", version.ref = "playServicesWearable" }
 play-services-code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "playServicesCodeScanner" }

@@ -1,5 +1,10 @@
 <resources>
     <string name="app_name">Xray Watch</string>
+    <string name="tile_description">Подключение, отключение и статус прокси</string>
+    <string name="tile_connect">Подключить</string>
+    <string name="tile_disconnect">Отключить</string>
+    <string name="tile_connected">Прокси включён</string>
+    <string name="tile_failed">Подключение не удалось</string>
     <string name="start_proxy">Запустить прокси</string>
     <string name="stop_proxy">Остановить прокси</string>
     <string name="status_off">Прокси выключен</string>
