@@ -1,0 +1,17 @@
+<resources>
+    <string name="phone_app_name">Xray Watch Rust</string>
+    <string name="phone_instruction">Open Xray Watch Rust on your watch. Add a subscription or server link below.</string>
+    <string name="phone_link">HTTPS or VLESS link</string>
+    <string name="phone_select_file">Choose a text file</string>
+    <string name="phone_scan_qr">Scan QR code</string>
+    <string name="phone_qr_failed">Could not open the scanner. Check Google Play services and try again.</string>
+    <string name="phone_send">Send to watch</string>
+    <string name="phone_wait">Working…</string>
+    <string name="phone_file_error">Could not read the file</string>
+    <string name="phone_invalid">Check the link or subscription format</string>
+    <string name="phone_unavailable">Watch unavailable. Open Xray Watch Rust on it and retry.</string>
+    <string name="phone_multiple">Multiple watches available. Keep only the intended watch connected.</string>
+    <string name="phone_imported">Imported on the watch</string>
+    <string name="phone_busy">Stop the proxy or wait for the watch to finish.</string>
+    <string name="phone_import_error">The watch could not import the link. Details are shown on its screen.</string>
+</resources>
